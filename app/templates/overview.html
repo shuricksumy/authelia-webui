@@ -11,6 +11,7 @@
 {%- endmacro %}
 {% set s = data.stats %}
 {% block content %}
+{% if flash %}<div class="flash ok" role="status">{{ flash }}</div>{% endif %}
 <div class="toolbar"><h1>Overview</h1></div>
 
 <section aria-labelledby="attention-h">
@@ -27,7 +28,7 @@
     {% endfor %}
   </div>
   {% else %}
-  <article class="notice ok"><strong>Nothing needs attention.</strong> Rules, access tests, OIDC clients and users all check out.</article>
+  <article class="notice ok"><strong>Nothing needs attention.</strong> Rules, access tests{% if external_users %} and OIDC clients{% else %}, OIDC clients and users{% endif %} all check out.</article>
   {% endif %}
 </section>
 
@@ -54,12 +55,14 @@
     <span class="stat-sub">{% if s.clients is defined %}secrets stored as hashes{% else %}no clients file{% endif %}</span>
   </article>
 
+  {% if not external_users %}
   <article class="stat">
     {{ head('Users', 'user', '/users') }}
     <div class="stat-row"><span class="stat-num">{{ s.users if s.users is defined else '?' }}</span>
       {% if s.admins is defined %}{{ state('ok' if s.admins >= 2 else '', plural(s.admins, 'admin')) }}{% endif %}</div>
     <span class="stat-sub">{{ s.users_disabled|default(0) }} disabled &middot; <a href="/groups">{{ plural(s.groups|default(0), 'group') }}</a></span>
   </article>
+  {% endif %}
 </div>
 
 <h2 class="group-title">Authelia</h2>
@@ -82,10 +85,11 @@
 
   {% if s.sessions is defined %}
   <article class="stat">
-    {{ head('Open sessions', 'sign-out', '/users', 'green') }}
+    {{ head('Open sessions', 'sign-out', '' if external_users else '/users', 'green') }}
     <div class="stat-row"><span class="stat-num">{{ s.sessions }}</span>
       {{ state('', plural(s.session_users, 'user')) }}</div>
     <span class="stat-sub">signed in to Authelia right now</span>
+    {% if external_users and s.sessions %}<div class="stat-foot"><button type="button" class="outline danger small" hx-get="/sessions/confirm-all" hx-target="#modal">{{ icon("sign-out") }} Sign out all users</button></div>{% endif %}
   </article>
   {% endif %}
 

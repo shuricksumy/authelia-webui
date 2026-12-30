@@ -14,6 +14,7 @@ from pathlib import Path
 from app.rules import access_tests
 from app.rules.store import DraftStore
 from app.settings import Settings
+from app.users.backend import users_are_external
 from app.users.document import UsersDocument
 
 log = logging.getLogger("app.navcounts")
@@ -52,9 +53,10 @@ def _compute(settings: Settings) -> dict[str, int]:
     except Exception:
         log.debug("test count unavailable", exc_info=True)
     try:
-        users = UsersDocument.parse(settings.USERS_FILE.read_text()).users()
-        counts["users"] = len(users)
-        counts["groups"] = len({g for u in users.values() for g in (u.get("groups") or [])})
+        if not users_are_external(settings):
+            users = UsersDocument.parse(settings.USERS_FILE.read_text()).users()
+            counts["users"] = len(users)
+            counts["groups"] = len({g for u in users.values() for g in (u.get("groups") or [])})
     except Exception:
         log.debug("user count unavailable", exc_info=True)
     return counts
@@ -63,7 +65,7 @@ def _compute(settings: Settings) -> dict[str, int]:
 def nav_counts(settings: Settings) -> dict[str, int]:
     managed = settings.CONFIG_MANAGED_DIR
     files = sorted(managed.glob("*.yml")) if managed.is_dir() else []
-    stamp = _stamp([*files, settings.USERS_FILE])
+    stamp = _stamp([*files, settings.USERS_FILE, settings.CONFIG_MAIN])
     key = str(managed)
     with _lock:
         hit = _cache.get(key)

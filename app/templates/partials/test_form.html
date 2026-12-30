@@ -18,8 +18,9 @@
     </div>
     <div class="grid-2 even">
       <label for="t-user">User
-        <select id="t-user" name="user"><option value="">(anonymous)</option>
-          {% for name in usernames %}<option value="{{ name }}" {% if name == case.user %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+        {% if external_users %}<input id="t-user" name="user" value="{{ case.user }}" placeholder="empty: anonymous" autocomplete="off">
+        {% else %}<select id="t-user" name="user"><option value="">(anonymous)</option>
+          {% for name in usernames %}<option value="{{ name }}" {% if name == case.user %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>{% endif %}</label>
       <label for="t-groups">Groups <small>comma separated</small> <input id="t-groups" name="groups" value="{{ groups_text }}"></label>
     </div>
     <label for="t-ip">Client IP <small>optional</small> <input id="t-ip" name="ip" value="{{ case.ip }}" placeholder="192.0.2.10"></label>

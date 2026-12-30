@@ -30,6 +30,7 @@ from app.web_oidc import router as oidc_router
 from app.web_overview import router as overview_router
 from app.web_sessions import router as sessions_router
 from app.web_tests import router as tests_router
+from app.web_users import ExternalUsers, external_users_response
 from app.web_users import router as users_router
 
 HERE = Path(__file__).resolve().parent
@@ -97,6 +98,7 @@ def create_app(settings: Settings | None = None, services: ApplyServices | None 
     app.include_router(tests_router)
     app.include_router(oidc_router)
     app.include_router(users_router)
+    app.add_exception_handler(ExternalUsers, external_users_response)
     app.include_router(sessions_router)
     app.include_router(overview_router)
     app.include_router(keys_router)

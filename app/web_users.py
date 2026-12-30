@@ -4,6 +4,8 @@ Unlike rules and clients there is no draft: Authelia reloads the users file by i
 change is validated and saved at once (ApplyEngine.update_users). Passwords: a generated one is
 shown once in the response that created it (`Cache-Control: no-store`); a typed one is checked
 against the password policy. Neither is stored anywhere but as a hash; no page shows a hash.
+
+With an LDAP backend none of these pages exist (`file_users_only`).
 """
 
 from __future__ import annotations
@@ -11,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, Response
 
@@ -21,6 +23,7 @@ from app.authelia_cli import AutheliaCLI
 from app.blocklist import DocumentError
 from app.security import identity_of
 from app.users import passwords
+from app.users.backend import users_are_external
 from app.users.document import DELETE, USERNAME, UsersDocument
 from app.users.lint import KNOWN, groups_of, lint_users, referenced_groups
 from app.users.schema import UsersSchema, load_schema
@@ -28,13 +31,32 @@ from app.web import (
     Conflict,
     View,
     conflict_response,
+    error_page,
+    is_htmx,
     load_view,
     render,
     services_of,
 )
 from app.web_sessions import SessionCounts, counts_of
 
-router = APIRouter()
+
+class ExternalUsers(Exception):
+    """A users page was asked for, but the users live in LDAP."""
+
+
+def file_users_only(request: Request) -> None:
+    if users_are_external(request.app.state.settings):
+        raise ExternalUsers
+
+
+def external_users_response(request: Request, _: Exception) -> Response:
+    message = "Users and groups are managed in your LDAP directory, not in the configurator."
+    if is_htmx(request):
+        return conflict_response(Conflict(message, 404))
+    return error_page(request, message, 404)
+
+
+router = APIRouter(dependencies=[Depends(file_users_only)])
 NO_STORE = {"Cache-Control": "no-store, max-age=0", "Pragma": "no-cache"}
 Change = Callable[[UsersDocument], tuple[UsersDocument, str]]
 

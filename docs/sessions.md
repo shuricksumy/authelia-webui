@@ -15,6 +15,8 @@ It is off until you switch it on, and nothing changes for you if you never do.
   it still lasts, "stays signed in" for *remember me*, and a short id such as `#a1b2c3`. Each has a
   **Sign out** button, and **Sign out everywhere** ends them all. For yourself it reads *Sign out
   my other sessions* and keeps the browser you are using.
+- **Users in LDAP:** there is no Users page; *Sign out all users* is on the Overview card instead
+  ([`ldap.md`](ldap.md)).
 - **Overview:** an *Open sessions* card, and a "needs attention" item if Redis cannot be read.
 
 Authelia stores no IP address, browser or device per session, so those cannot be shown.
