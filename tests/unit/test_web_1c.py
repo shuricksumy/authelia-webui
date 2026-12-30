@@ -6,6 +6,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from app.rules import access_tests
 from tests.unit.test_web import UI, env  # noqa: F401  (fixture)
 from tests.unit.test_web_apply import build, wait_done
@@ -224,3 +226,33 @@ def test_disabled_entry_with_extra_text_is_rejected(env: dict[str, Path]) -> Non
         except DocumentError:
             continue
         raise AssertionError("accepted: " + text)
+
+
+@pytest.mark.parametrize("users_file", ["users:\n  bob:\n    groups: [family]\n", None])
+def test_editing_a_test_keeps_a_user_the_file_does_not_know(
+    env: dict[str, Path],  # noqa: F811
+    users_file: str | None,
+) -> None:
+    """A deleted user, or no readable users file: the dropdown must not fall back to anonymous."""
+    page = UI(env)
+    if users_file is None:
+        env["users"].unlink()
+    else:
+        env["users"].write_text(users_file)
+    query = "url=https://photos.example.com/&user=dave&groups=family"
+    for path in (f"/tests/new?{query}", "/tester?user=dave"):
+        form = page.get(path, htmx=True).text
+        assert '<option value="dave" selected>dave (not in the users file)</option>' in form
+    known = page.get("/tests/new?user=", htmx=True).text
+    assert "not in the users file" not in known
+
+
+def test_a_refused_test_keeps_what_was_typed(env: dict[str, Path]) -> None:  # noqa: F811
+    r = UI(env).post("/tests/save", {
+        "name": "Photos", "url": "not a url", "user": "bob", "groups": "family, home",
+        "method": "POST", "expect": "deny", "ip": "192.0.2.7",
+    })  # fmt: skip
+    assert r.status_code == 422
+    assert '<option value="bob" selected>' in r.text and 'value="family, home"' in r.text
+    assert "<option selected>POST</option>" in r.text and 'value="192.0.2.7"' in r.text
+    assert '<option value="deny" selected>' in r.text
