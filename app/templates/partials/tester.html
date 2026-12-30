@@ -12,6 +12,7 @@
           {% if external_users %}<input id="tester-user" name="user" value="{{ user }}" placeholder="empty: anonymous" autocomplete="off">
           {% else %}<select id="tester-user" name="user" hx-get="/tester/groups" hx-target="#tester-groups" hx-swap="outerHTML" hx-trigger="change">
             <option value="">(anonymous)</option>
+            {% if user and user not in usernames %}<option value="{{ user }}" selected>{{ user }} (not in the users file)</option>{% endif %}
             {% for name in usernames %}<option value="{{ name }}" {% if name == user %}selected{% endif %}>{{ name }}</option>{% endfor %}
           </select>{% endif %}</label>
         <label for="tester-groups">Groups <small>{{ 'comma separated' if external_users else 'from the users file, editable' }}</small>

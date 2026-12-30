@@ -20,6 +20,7 @@
       <label for="t-user">User
         {% if external_users %}<input id="t-user" name="user" value="{{ case.user }}" placeholder="empty: anonymous" autocomplete="off">
         {% else %}<select id="t-user" name="user"><option value="">(anonymous)</option>
+          {% if case.user and case.user not in usernames %}<option value="{{ case.user }}" selected>{{ case.user }} (not in the users file)</option>{% endif %}
           {% for name in usernames %}<option value="{{ name }}" {% if name == case.user %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>{% endif %}</label>
       <label for="t-groups">Groups <small>comma separated</small> <input id="t-groups" name="groups" value="{{ groups_text }}"></label>
     </div>

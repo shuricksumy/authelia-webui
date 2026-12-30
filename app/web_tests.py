@@ -127,7 +127,13 @@ async def save_test(request: Request) -> Response:
         if case.method not in METHODS:
             raise DocumentError("unknown HTTP method")
     except DocumentError as exc:
-        draft = AccessCase(url=values["url"][:2048], expect="one_factor", name=values["name"][:200])
+        draft = AccessCase(  # what was typed, so that a correction does not lose the rest
+            url=values["url"][:2048], name=values["name"][:200], user=values["user"][:200],
+            groups=tuple(g.strip() for g in values["groups"][:2000].split(",") if g.strip()),
+            ip=values["ip"][:64],
+            method=values["method"] if values["method"] in METHODS else "GET",
+            expect=values["expect"] if values["expect"] in POLICIES else "one_factor",
+        )  # fmt: skip
         return form_response(v, form_context(v, draft, index, [str(exc)]), 422)
 
     def change(cases: list[AccessCase]) -> tuple[list[AccessCase], str]:
