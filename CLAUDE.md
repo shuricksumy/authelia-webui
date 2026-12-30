@@ -110,6 +110,10 @@ Protection of the configurator rules is derived from env (there is no `protected
 - Authelia rewrites the users file on password resets: the engine commits that as an external
   change first and compares-and-swaps before writing.
 
+- With `authentication_backend.ldap` in the main config (`app/users/backend.py`) users are external:
+  no Users/Groups pages or counts, `USERS_FILE` is ignored everywhere (use `known_users(settings)`,
+  never `load_users` directly), and the tester takes a typed user. Never connect to LDAP.
+
 ## Architecture notes (Phase 2: OIDC clients)
 - `app/blocklist.py` is the text-block machinery (prefix | items | suffix) shared by the rules
   (`app/rules/document.py`) and the clients (`app/oidc/document.py`). Untouched items stay

@@ -82,8 +82,10 @@
         {{ nav_link('rules', '/rules', 'Rules', 'shield-check', counts.get('rules')) }}
         {{ nav_link('tests', '/tests', 'Access tests', 'flask', counts.get('tests')) }}
         <p class="nav-group">Identity</p>
+        {% if not external_users %}
         {{ nav_link('users', '/users', 'Users', 'user', counts.get('users')) }}
         {{ nav_link('groups', '/groups', 'Groups', 'users-three', counts.get('groups')) }}
+        {% endif %}
         {{ nav_link('clients', '/clients', 'OIDC Clients', 'plugs-connected', counts.get('clients')) }}
         <p class="nav-group">Security</p>
         {{ nav_link('keys', '/keys', 'Keys', 'key') }}

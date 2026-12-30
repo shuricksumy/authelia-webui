@@ -33,7 +33,6 @@ from app.rules.store import (
     DraftStore,
     StaleDraftError,
     load_main_definitions,
-    load_users,
     state_sha,
 )
 from app.rules.tester import POLICIES, RequestObject, RuleTester, Subject
@@ -52,6 +51,7 @@ from app.ui import (
     parse_subject_lines,
     skipped_summary,
 )
+from app.users.backend import known_users, users_are_external
 
 router = APIRouter()
 METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
@@ -132,7 +132,7 @@ def load_view(request: Request) -> View:
         request=request,
         settings=settings,
         store=store,
-        users=load_users(settings.USERS_FILE),
+        users=known_users(settings),
         definitions=load_main_definitions(settings.CONFIG_MAIN),
         identity=identity_of(request.state),
         live=live,
@@ -161,6 +161,7 @@ def shell_context(request: Request) -> dict[str, Any]:
         "emergency": bool(getattr(request.state, "emergency", False)),
         "any_network": request.app.state.settings.ALLOW_ANY_CLIENT_NETWORK,
         "admin_group": request.app.state.settings.ADMIN_GROUP,
+        "external_users": users_are_external(request.app.state.settings),
         "nav_counts": nav_counts(request.app.state.settings),
     }
 

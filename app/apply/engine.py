@@ -47,10 +47,10 @@ from app.rules.store import (
     Snapshot,
     StaleDraftError,
     load_main_definitions,
-    load_users,
     sha256,
 )
 from app.settings import Settings, VersionMismatch
+from app.users.backend import known_users, users_are_external
 from app.users.document import UsersDocument
 from app.users.lint import lint_users, lockout_problems
 from app.users.schema import load_schema
@@ -186,6 +186,8 @@ class ApplyEngine:
         hand edits (and Authelia's own writes, e.g. password resets) are committed first, the
         revision is checked, the result is validated, lockouts are refused, and the write is a
         compare-and-swap against the file on disk."""
+        if users_are_external(self.settings):
+            raise Refused("Users are managed in LDAP, not in a users file.")
         name = self.users_name
         if name is None:
             raise Refused("The users file is outside the managed folder, so it is read-only here.")
@@ -371,7 +373,7 @@ class ApplyEngine:
                 f"{len(failing)} access test(s) would not get the expected result. Check them "
                 'and tick "I accept these changes" if that is intended.'
             )
-        users = load_users(self.settings.USERS_FILE)
+        users = known_users(self.settings)
         definitions = load_main_definitions(self.settings.CONFIG_MAIN)
         known = frozenset(((definitions.get("definitions") or {}).get("network") or {}).keys())
         issues = lint(doc.rules(), users=users, default_policy=doc.default_policy(),

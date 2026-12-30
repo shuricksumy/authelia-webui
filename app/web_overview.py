@@ -26,6 +26,7 @@ from app.oidc.lint import lint_clients
 from app.oidc.names import load_oidc_names
 from app.rules import access_tests
 from app.rules.lint import blocking
+from app.users.backend import users_are_external
 from app.users.document import UsersDocument
 from app.users.lint import lint_users
 from app.users.schema import load_schema
@@ -170,7 +171,11 @@ def collect(v: View) -> Overview:
                 )
             )
 
+    external = users_are_external(v.settings)
+
     def users() -> None:
+        if external:
+            return  # LDAP: nothing here to count or check
         try:
             doc = UsersDocument.parse(v.settings.USERS_FILE.read_text())
         except (OSError, ValueError):
@@ -214,7 +219,11 @@ def collect(v: View) -> Overview:
             return
         if counts.problem:
             out.items.append(
-                Attention("warning", f"Open sessions are unavailable: {counts.problem}.", "/users")
+                Attention(
+                    "warning",
+                    f"Open sessions are unavailable: {counts.problem}.",
+                    "" if external else "/users",
+                )
             )
             return
         out.stats.update(sessions=counts.sessions, session_users=counts.users)
@@ -289,10 +298,13 @@ def _up_since(started_at: str) -> str:
 # Plain `def` routes: FastAPI runs them in a worker thread. render() does blocking work (status
 # probe, git for the notices), which must never run on the event loop.
 @router.get("/", response_class=HTMLResponse)
-def overview(request: Request) -> Response:
+def overview(request: Request, signed_out: int = -1) -> Response:
     v = load_view(request)
     data = collect(v)
-    return render(v, "overview.html", active="overview", data=data,
+    flash = ""
+    if signed_out >= 0:
+        flash = f"{signed_out} session{'' if signed_out == 1 else 's'} signed out."
+    return render(v, "overview.html", active="overview", data=data, flash=flash,
                   draft=v.store.changes() if v.store.has_draft() else None,
                   log_configured=v.settings.AUTHELIA_LOG_FILE is not None)  # fmt: skip
 

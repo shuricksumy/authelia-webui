@@ -9,12 +9,13 @@
       </div>
       <div class="grid-2">
         <label for="tester-user">User
-          <select id="tester-user" name="user" hx-get="/tester/groups" hx-target="#tester-groups" hx-swap="outerHTML" hx-trigger="change">
+          {% if external_users %}<input id="tester-user" name="user" value="{{ user }}" placeholder="empty: anonymous" autocomplete="off">
+          {% else %}<select id="tester-user" name="user" hx-get="/tester/groups" hx-target="#tester-groups" hx-swap="outerHTML" hx-trigger="change">
             <option value="">(anonymous)</option>
             {% for name in usernames %}<option value="{{ name }}" {% if name == user %}selected{% endif %}>{{ name }}</option>{% endfor %}
-          </select></label>
-        <label for="tester-groups">Groups <small>from the users file, editable</small>
-          <input id="tester-groups" name="groups" value="{{ groups }}" placeholder="comma separated" {% if not user %}disabled{% endif %}></label>
+          </select>{% endif %}</label>
+        <label for="tester-groups">Groups <small>{{ 'comma separated' if external_users else 'from the users file, editable' }}</small>
+          <input id="tester-groups" name="groups" value="{{ groups }}" placeholder="comma separated" {% if not user and not external_users %}disabled{% endif %}></label>
       </div>
       <label for="tester-ip">Client IP <small>optional, only needed for rules with networks</small>
         <input id="tester-ip" type="text" name="ip" value="{{ ip }}" placeholder="192.0.2.10"></label>

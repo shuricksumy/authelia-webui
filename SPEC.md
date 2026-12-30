@@ -32,7 +32,8 @@ admin access.
 ### Non-goals (v1)
 - Editing core settings (session, storage, notifier, TOTP, WebAuthn, server).
 - Multi-instance / HA Authelia.
-- LDAP backends.
+- Managing users in LDAP. An LDAP backend is supported with its users managed externally: the Users
+  and Groups pages are hidden and `USERS_FILE` is ignored (`docs/ldap.md`).
 - Replacing Authelia's login portal or user self-service.
 
 ---

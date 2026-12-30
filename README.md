@@ -168,6 +168,13 @@ The *Users* and *Groups* pages edit the users file. It must live in the managed 
 - **Groups** are names on users: the page lists members and the rules that use each group. Renaming
   a group does not change rules; it lists the ones to adjust.
 
+### Users in LDAP
+
+If the main configuration has `authentication_backend.ldap`, users and groups are managed in your
+directory: the *Users* and *Groups* pages disappear and `USERS_FILE` is ignored. There is nothing to
+switch on. Rules, access tests, OIDC clients and everything else work as usual; the admin group
+(`ADMIN_GROUP`) must exist in LDAP. See [`docs/ldap.md`](docs/ldap.md).
+
 ## Overview and logs
 
 `/` is an overview: Authelia's health and versions, the draft and the last apply, counts, and a

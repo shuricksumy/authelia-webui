@@ -19,6 +19,7 @@ from fastapi.responses import HTMLResponse, Response
 from app.apply import audit, notify
 from app.security import identity_of
 from app.sessions import SessionStore, SessionsUnavailable, Snapshot
+from app.users.backend import users_are_external
 from app.web import Conflict, conflict_response, load_view, render, sessions_of
 
 router = APIRouter()
@@ -252,4 +253,5 @@ def sessions_revoke_all(request: Request) -> Response:
             ),
         )  # fmt: skip
         notify.send(v.settings, "sessions", "revoked", identity.username, summary)
-    return Response(status_code=204, headers={"HX-Redirect": f"/users?signed_out={result.deleted}"})
+    page = "/" if users_are_external(v.settings) else "/users"  # the page with the button
+    return Response(status_code=204, headers={"HX-Redirect": f"{page}?signed_out={result.deleted}"})
